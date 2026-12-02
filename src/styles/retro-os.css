@@ -1,0 +1,647 @@
+/* ==========================================================================
+   OtnielOS 98 — Classic Retro Windows Desktop Shell Stylesheet
+   ========================================================================== */
+
+:root {
+  --win-bg: #c0c0c0;
+  --win-surface: #d4d0c8;
+  --win-surface-light: #dfdfdf;
+  --win-highlight: #ffffff;
+  --win-shadow: #808080;
+  --win-dark-shadow: #404040;
+  --win-black: #000000;
+  --win-navy: #000080;
+  --win-navy-light: #1084d0;
+  --win-text: #000000;
+  --win-text-muted: #404040;
+  --win-taskbar-h: 34px;
+  --win-font: 'MS Sans Serif', 'Tahoma', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --win-mono: 'Fixedsys', 'Lucida Console', 'Consolas', monospace;
+}
+
+/* Root Desktop Container — pointer-events: none so WebGL Meadow receives pointer */
+.win-desktop-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--win-font);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--win-text);
+  overflow: hidden;
+  -webkit-font-smoothing: none;
+}
+
+.win-desktop-workspace {
+  position: absolute;
+  inset: 0 0 var(--win-taskbar-h) 0;
+  pointer-events: none;
+}
+
+/* Optional subtle CRT scanlines overlay */
+.win-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.03) 0px,
+    rgba(0, 0, 0, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* ==========================================================================
+   Authentic Win98 3D Bevel Utilities
+   ========================================================================== */
+
+.win-outset {
+  background-color: var(--win-bg);
+  border-top: 1px solid var(--win-highlight);
+  border-left: 1px solid var(--win-highlight);
+  border-right: 1px solid var(--win-dark-shadow);
+  border-bottom: 1px solid var(--win-dark-shadow);
+  box-shadow:
+    inset 1px 1px 0 var(--win-surface-light),
+    inset -1px -1px 0 var(--win-shadow);
+}
+
+.win-inset {
+  background-color: var(--win-bg);
+  border-top: 1px solid var(--win-shadow);
+  border-left: 1px solid var(--win-shadow);
+  border-right: 1px solid var(--win-highlight);
+  border-bottom: 1px solid var(--win-highlight);
+  box-shadow:
+    inset 1px 1px 0 var(--win-dark-shadow),
+    inset -1px -1px 0 var(--win-surface-light);
+}
+
+.win-inset-field {
+  background-color: #ffffff;
+  border-top: 1px solid var(--win-shadow);
+  border-left: 1px solid var(--win-shadow);
+  border-right: 1px solid var(--win-highlight);
+  border-bottom: 1px solid var(--win-highlight);
+  box-shadow:
+    inset 1px 1px 0 var(--win-dark-shadow),
+    inset -1px -1px 0 var(--win-surface-light);
+}
+
+.win-panel {
+  background-color: var(--win-surface);
+  border-top: 2px solid var(--win-highlight);
+  border-left: 2px solid var(--win-highlight);
+  border-right: 2px solid var(--win-dark-shadow);
+  border-bottom: 2px solid var(--win-dark-shadow);
+  box-shadow:
+    inset 1px 1px 0 var(--win-surface-light),
+    inset -1px -1px 0 var(--win-shadow),
+    2px 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.win-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 22px;
+  padding: 2px 3px 2px 5px;
+  background: linear-gradient(90deg, var(--win-navy) 0%, var(--win-navy-light) 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  user-select: none;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.win-titlebar:active {
+  cursor: grabbing;
+}
+
+.win-titlebar-inactive {
+  background: linear-gradient(90deg, #808080 0%, #b5b5b5 100%);
+  color: var(--win-surface-light);
+}
+
+.win-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background-color: var(--win-bg);
+  color: var(--win-text);
+  font-family: var(--win-font);
+  font-size: 12px;
+  border-top: 1px solid var(--win-highlight);
+  border-left: 1px solid var(--win-highlight);
+  border-right: 1px solid var(--win-dark-shadow);
+  border-bottom: 1px solid var(--win-dark-shadow);
+  box-shadow:
+    inset 1px 1px 0 var(--win-surface-light),
+    inset -1px -1px 0 var(--win-shadow);
+  padding: 3px 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.win-btn:active:not(:disabled),
+.win-btn-pressed {
+  border-top: 1px solid var(--win-dark-shadow);
+  border-left: 1px solid var(--win-dark-shadow);
+  border-right: 1px solid var(--win-highlight);
+  border-bottom: 1px solid var(--win-highlight);
+  box-shadow:
+    inset 1px 1px 0 var(--win-shadow),
+    inset -1px -1px 0 var(--win-surface-light);
+  transform: translate(1px, 1px);
+}
+
+.win-btn:focus-visible {
+  outline: 1px dotted var(--win-black);
+  outline-offset: -4px;
+}
+
+.win-btn:disabled {
+  color: var(--win-shadow);
+  text-shadow: 1px 1px 0 var(--win-highlight);
+  cursor: not-allowed;
+}
+
+.win-title-btn {
+  width: 16px;
+  height: 14px;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Classic Win98 Tabs */
+.win-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  background-color: var(--win-bg);
+  color: var(--win-text);
+  font-family: var(--win-font);
+  font-size: 11px;
+  border-top: 1px solid var(--win-highlight);
+  border-left: 1px solid var(--win-highlight);
+  border-right: 1px solid var(--win-dark-shadow);
+  border-bottom: 1px solid var(--win-dark-shadow);
+  box-shadow:
+    inset 1px 1px 0 var(--win-surface-light),
+    inset -1px -1px 0 var(--win-shadow);
+  cursor: pointer;
+  user-select: none;
+  text-align: left;
+}
+
+.win-tab:focus-visible {
+  outline: 1px dotted var(--win-black);
+  outline-offset: -3px;
+}
+
+.win-tab-active {
+  font-weight: 700;
+  border-top: 1px solid var(--win-dark-shadow);
+  border-left: 1px solid var(--win-dark-shadow);
+  border-right: 1px solid var(--win-highlight);
+  border-bottom: 1px solid var(--win-highlight);
+  box-shadow:
+    inset 1px 1px 0 var(--win-shadow),
+    inset -1px -1px 0 var(--win-surface-light);
+  background-image: linear-gradient(45deg, #dfdfdf 25%, transparent 25%),
+    linear-gradient(-45deg, #dfdfdf 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #dfdfdf 75%),
+    linear-gradient(-45deg, transparent 75%, #dfdfdf 75%);
+  background-size: 2px 2px;
+  background-position: 0 0, 0 1px, 1px -1px, -1px 0;
+  background-color: #c8c8c8;
+}
+
+/* ==========================================================================
+   Classic Scrollbars
+   ========================================================================== */
+
+.win-scrollbar::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+.win-scrollbar::-webkit-scrollbar-track {
+  background-color: var(--win-surface-light);
+  background-image: linear-gradient(45deg, #c0c0c0 25%, transparent 25%),
+    linear-gradient(-45deg, #c0c0c0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #c0c0c0 75%),
+    linear-gradient(-45deg, transparent 75%, #c0c0c0 75%);
+  background-size: 2px 2px;
+}
+
+.win-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--win-bg);
+  border-top: 1px solid var(--win-highlight);
+  border-left: 1px solid var(--win-highlight);
+  border-right: 1px solid var(--win-dark-shadow);
+  border-bottom: 1px solid var(--win-dark-shadow);
+  box-shadow:
+    inset 1px 1px 0 var(--win-surface-light),
+    inset -1px -1px 0 var(--win-shadow);
+}
+
+.win-scrollbar::-webkit-scrollbar-corner {
+  background-color: var(--win-bg);
+}
+
+/* ==========================================================================
+   Desktop Icons
+   ========================================================================== */
+
+.win-desktop-icons {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.win-desktop-icon {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 112px;
+  padding: 5px 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+  user-select: none;
+  color: #ffffff;
+  transition: background-color 120ms ease;
+}
+
+.win-desktop-icon:hover {
+  background-color: rgba(0, 0, 128, 0.28);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.win-desktop-icon:focus-visible,
+.win-desktop-icon-selected {
+  background-color: rgba(0, 0, 128, 0.55);
+  border: 1px dotted #ffffff;
+  outline: none;
+}
+
+.win-desktop-icon-label {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  color: #ffffff;
+  background: rgba(6, 24, 10, 0.52);
+  border-radius: 2px;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    1px 1px 0 #000000;
+  white-space: nowrap;
+  padding: 1px 5px;
+}
+
+.win-desktop-icon:focus-visible .win-desktop-icon-label,
+.win-desktop-icon-selected .win-desktop-icon-label {
+  background-color: var(--win-navy);
+}
+
+@media (max-width: 767px) {
+  .win-desktop-icons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    gap: 8px;
+  }
+
+  .win-desktop-icon {
+    width: 96px;
+  }
+}
+
+/* ==========================================================================
+   Window Frame
+   ========================================================================== */
+
+.win-window {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 2px;
+  min-width: 280px;
+  min-height: 200px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - var(--win-taskbar-h) - 16px);
+}
+
+.win-window-maximized {
+  left: 4px !important;
+  top: 4px !important;
+  width: calc(100vw - 8px) !important;
+  height: calc(100vh - var(--win-taskbar-h) - 8px) !important;
+}
+
+.win-window-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin-top: 2px;
+  background-color: var(--win-surface);
+}
+
+@media (max-width: 767px) {
+  .win-window {
+    left: 6px !important;
+    top: 6px !important;
+    width: calc(100vw - 12px) !important;
+    height: calc(100vh - var(--win-taskbar-h) - 12px) !important;
+    max-width: none;
+    max-height: none;
+  }
+}
+
+/* ==========================================================================
+   Taskbar & Start Menu
+   ========================================================================== */
+
+.win-taskbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--win-taskbar-h);
+  z-index: 900;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  background-color: var(--win-bg);
+  border-top: 2px solid var(--win-highlight);
+  box-shadow: inset 0 1px 0 var(--win-surface-light);
+}
+
+.win-taskbar-divider {
+  width: 2px;
+  height: 22px;
+  margin: 0 2px;
+  border-left: 1px solid var(--win-shadow);
+  border-right: 1px solid var(--win-highlight);
+  flex-shrink: 0;
+}
+
+.win-taskbar-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.win-taskbar-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.win-taskbar-tab {
+  min-width: 110px;
+  max-width: 170px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.win-taskbar-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.win-tray {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 7px;
+  flex-shrink: 0;
+  background-color: var(--win-bg);
+}
+
+.win-tray-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: var(--win-text);
+}
+
+.win-tray-btn:hover {
+  border-top: 1px solid var(--win-highlight);
+  border-left: 1px solid var(--win-highlight);
+  border-right: 1px solid var(--win-shadow);
+  border-bottom: 1px solid var(--win-shadow);
+}
+
+.win-tray-btn:focus-visible {
+  outline: 1px dotted var(--win-black);
+  outline-offset: -2px;
+}
+
+.win-tray-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1.05;
+  white-space: nowrap;
+  padding-left: 4px;
+  border-left: 1px solid var(--win-shadow);
+  user-select: none;
+}
+
+/* Start Menu Popover */
+.win-startmenu {
+  position: fixed;
+  left: 4px;
+  bottom: calc(var(--win-taskbar-h) + 2px);
+  z-index: 950;
+  pointer-events: auto;
+  display: flex;
+  width: 236px;
+  padding: 2px;
+}
+
+.win-startmenu-banner {
+  width: 26px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #000080 0%, #1084d0 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  user-select: none;
+}
+
+.win-startmenu-banner-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.win-startmenu-items {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+}
+
+.win-startmenu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  font-family: var(--win-font);
+  font-size: 12px;
+  color: var(--win-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.win-startmenu-item:hover,
+.win-startmenu-item:focus-visible {
+  background-color: var(--win-navy);
+  color: #ffffff;
+  outline: none;
+}
+
+.win-startmenu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  border-top: 1px solid var(--win-shadow);
+  border-bottom: 1px solid var(--win-highlight);
+}
+
+/* ==========================================================================
+   Minimal Loader Dialog & Zen Mode Pill
+   ========================================================================== */
+
+.win-loader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.win-loader-dialog {
+  pointer-events: auto;
+  width: min(320px, 100%);
+  padding: 2px;
+}
+
+.win-loader-track {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+  padding: 3px;
+  height: 20px;
+  background-color: #ffffff;
+}
+
+.win-loader-block {
+  background-color: transparent;
+  transition: background-color 60ms linear;
+}
+
+.win-loader-block-filled {
+  background-color: var(--win-navy);
+}
+
+.win-zen-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 960;
+  pointer-events: auto;
+  background-color: rgba(212, 208, 200, 0.86);
+  backdrop-filter: blur(4px);
+  font-family: var(--win-mono);
+  font-size: 11px;
+  padding: 5px 10px;
+}
+
+/* ==========================================================================
+   Compositor-Only Animations (Gated by prefers-reduced-motion)
+   ========================================================================== */
+
+@keyframes winWindowEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes winMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .win-window-enter {
+    animation: winWindowEnter 160ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  }
+
+  .win-startmenu-enter,
+  .win-loader-enter {
+    animation: winMenuEnter 130ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  }
+}
