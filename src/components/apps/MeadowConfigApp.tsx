@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cloud, Eye, Flower2, Pause, Play, RotateCcw, Sun, Sunrise, Volume2, VolumeX, Wind } from 'lucide-react';
+import { Cloud, Eye, Pause, Play, RotateCcw, Sun, Sunrise, Volume2, VolumeX, Wind } from 'lucide-react';
 import { MeadowSettings, SoundController } from '../../types/os';
 import {
   WIN98_RAISED,
@@ -16,9 +16,9 @@ export interface MeadowConfigAppProps {
 }
 
 const DEFAULT_MEADOW_SETTINGS: MeadowSettings = {
-  windStrength: 1.0,
+  windStrength: 2.2,
   flowerGlow: 1.0,
-  cloudSpeed: 1.0,
+  cloudSpeed: 2.5,
   timeOfDay: 'bliss',
   motionPaused: false
 };
@@ -134,29 +134,6 @@ export const MeadowConfigApp: React.FC<MeadowConfigAppProps> = ({
               step={0.05}
               value={settings.windStrength}
               onChange={(e) => onUpdateSettings({ windStrength: parseFloat(e.target.value) })}
-              className="w-full accent-[#000080] cursor-pointer"
-            />
-          </div>
-
-          {/* Flower Glow */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor="meadow-glow" className="flex items-center gap-1.5 font-bold">
-                <Flower2 className="w-3.5 h-3.5 text-[#db2777]" />
-                <span>Brillo de Flores (52,000)</span>
-              </label>
-              <span className="font-mono bg-[#dfdfdf] border border-[#808080] px-1.5 py-0.5 text-[10px]">
-                {settings.flowerGlow.toFixed(2)}x
-              </span>
-            </div>
-            <input
-              id="meadow-glow"
-              type="range"
-              min={0.5}
-              max={1.6}
-              step={0.05}
-              value={settings.flowerGlow}
-              onChange={(e) => onUpdateSettings({ flowerGlow: parseFloat(e.target.value) })}
               className="w-full accent-[#000080] cursor-pointer"
             />
           </div>

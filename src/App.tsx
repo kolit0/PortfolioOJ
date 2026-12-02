@@ -23,9 +23,9 @@ export const App: React.FC = () => {
   const sound = useSoundEngine();
   const [booted, setBooted] = useState(false);
   const [meadowSettings, setMeadowSettings] = useState<MeadowSettings>(() => ({
-    windStrength: 1.0,
+    windStrength: 2.2,
     flowerGlow: 1.0,
-    cloudSpeed: 1.0,
+    cloudSpeed: 2.5,
     timeOfDay: 'bliss',
     motionPaused: getInitialMotionPaused(),
   }));
