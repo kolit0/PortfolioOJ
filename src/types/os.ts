@@ -3,7 +3,7 @@ export type AppId = 'projects' | 'about' | 'skills' | 'contact' | 'meadow';
 export interface MeadowSettings {
   windStrength: number; // default 2.2 (0.0 to 2.2)
   flowerGlow: number; // fixed 1.0
-  cloudSpeed: number; // default 2.5 (0.0 to 2.5)
+  cloudSpeed: number; // default 0.65 (0.0 to 2.5)
   timeOfDay: 'bliss' | 'golden'; // default 'bliss'
   motionPaused: boolean; // default false (respects prefers-reduced-motion)
 }

@@ -25,7 +25,7 @@ export const Win98GroupBox: React.FC<Win98GroupBoxProps> = ({
 }) => {
   return (
     <fieldset
-      className={`border border-[#808080] shadow-[1px_1px_0_#ffffff,inset_1px_1px_0_#ffffff] px-2.5 pb-2.5 pt-1.5 ${className}`}
+      className={`min-w-0 border border-[#808080] shadow-[1px_1px_0_#ffffff,inset_1px_1px_0_#ffffff] px-2.5 pb-2.5 pt-1.5 ${className}`}
     >
       <legend className="px-1.5 text-[11px] font-bold text-[#1a1a1a] tracking-tight">
         {title}

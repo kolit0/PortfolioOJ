@@ -1,6 +1,6 @@
 import React from 'react';
-import { Briefcase, Cpu, FolderGit2, Mail, MapPin, Server, Terminal } from 'lucide-react';
-import { OWNER_PROFILE } from '../../data/portfolioData';
+import { Briefcase, Cpu, ExternalLink, FolderGit2, GraduationCap, Mail, MapPin, Server, Terminal } from 'lucide-react';
+import { OWNER_PROFILE, PROJECTS, SKILLS } from '../../data/portfolioData';
 import { AppId, SoundController } from '../../types/os';
 import {
   SegmentedMeter,
@@ -74,13 +74,23 @@ export const AboutSystemApp: React.FC<AboutSystemAppProps> = ({ sound, onOpenApp
                     <Mail className="w-3.5 h-3.5 text-[#008080]" />
                     <span>Abrir Contacto.exe</span>
                   </Win98Button>
+                  <a
+                    href={OWNER_PROFILE.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => sound?.play('windowOpen')}
+                    className={`px-2.5 py-1 text-[11px] font-bold text-[#111] no-underline flex items-center gap-1.5 ${WIN98_RAISED} hover:bg-[#d8d6ce]`}
+                  >
+                    <span>GitHub</span>
+                    <ExternalLink className="w-3 h-3 text-[#000080]" />
+                  </a>
                 </div>
               </div>
             </div>
           </Win98GroupBox>
 
           {/* Core Engineering Pillars */}
-          <Win98GroupBox title="Pilares de Ingeniería" className="flex-1">
+          <Win98GroupBox title="Pilares de Ingeniería">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {OWNER_PROFILE.pillars.map((pillar, index) => (
                 <div
@@ -99,10 +109,48 @@ export const AboutSystemApp: React.FC<AboutSystemAppProps> = ({ sound, onOpenApp
                     <p className="text-[10.5px] text-[#222] leading-snug">{pillar.detail}</p>
                   </div>
                   <div className="pt-1 border-t border-[#808080]/40">
-                    <SegmentedMeter value={92 - index * 3} segments={8} fillColor="#008080" />
+                    <SegmentedMeter value={94 - index * 3} segments={8} fillColor="#008080" />
                   </div>
                 </div>
               ))}
+            </div>
+          </Win98GroupBox>
+
+          {/* Trayectoria, Investigación & Formación */}
+          <Win98GroupBox title="Trayectoria, Investigación & Formación" className="flex-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10.5px]">
+              <div className={`${WIN98_SUNKEN} p-2 space-y-2`}>
+                <div className="flex items-center gap-1.5 font-bold text-[#000080] border-b border-[#808080]/50 pb-1">
+                  <Briefcase className="w-3.5 h-3.5 shrink-0" />
+                  <span>Experiencia Profesional</span>
+                </div>
+                {OWNER_PROFILE.background.experience.map((item) => (
+                  <div key={item.title} className="space-y-0.5">
+                    <div className="flex items-center justify-between gap-1 font-bold text-[#111]">
+                      <span className="truncate">{item.title}</span>
+                      <span className="text-[9.5px] font-mono text-[#000080] shrink-0">
+                        {item.period}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-bold text-[#008080]">{item.org}</div>
+                    <p className="text-[#333] leading-snug">{item.detail}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className={`${WIN98_SUNKEN} p-2 space-y-2`}>
+                <div className="flex items-center gap-1.5 font-bold text-[#000080] border-b border-[#808080]/50 pb-1">
+                  <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                  <span>Formación &amp; Investigación</span>
+                </div>
+                {OWNER_PROFILE.background.education.map((edu) => (
+                  <div key={edu.title} className="space-y-0.5">
+                    <div className="font-bold text-[#111]">{edu.title}</div>
+                    <div className="text-[10px] font-bold text-[#008080]">{edu.period}</div>
+                    <p className="text-[#333] leading-snug">{edu.detail}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </Win98GroupBox>
         </div>
@@ -135,6 +183,10 @@ export const AboutSystemApp: React.FC<AboutSystemAppProps> = ({ sound, onOpenApp
                 <span className="text-[#444]">MODALIDAD:</span>
                 <span className="font-mono text-[#111]">Remoto / Híbrido</span>
               </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#444]">IDIOMAS:</span>
+                <span className="font-bold text-[#111]">{OWNER_PROFILE.languagesLabel}</span>
+              </div>
             </div>
 
             {/* Section 2: LOCATION & PROD */}
@@ -148,10 +200,8 @@ export const AboutSystemApp: React.FC<AboutSystemAppProps> = ({ sound, onOpenApp
                 <span className="font-bold text-[#111]">{OWNER_PROFILE.shortLocation}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#444]">SISTEMAS EN PRODUCCIÓN:</span>
-                <span className="font-mono font-bold text-[#000080]">
-                  {OWNER_PROFILE.systemsInProd}
-                </span>
+                <span className="text-[#444]">PROYECTOS:</span>
+                <span className="font-mono font-bold text-[#000080]">{PROJECTS.length} activos</span>
               </div>
             </div>
 
@@ -162,16 +212,16 @@ export const AboutSystemApp: React.FC<AboutSystemAppProps> = ({ sound, onOpenApp
                 <Cpu className="w-3.5 h-3.5 text-[#000080]" />
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#444]">STACK:</span>
-                <span className="font-bold text-[#111]">{OWNER_PROFILE.primaryStack}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#444]">EXPERIENCIA:</span>
+                <span className="text-[#444]">PERFIL:</span>
                 <span className="font-bold text-[#111]">{OWNER_PROFILE.experienceLabel}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#444]">BASE DE DATOS:</span>
-                <span className="font-mono text-[#111]">PostgreSQL</span>
+                <span className="text-[#444]">STACK:</span>
+                <span className="font-bold text-[#111]">{OWNER_PROFILE.primaryStack}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#444] shrink-0">DATOS:</span>
+                <span className="font-mono text-[#111] text-right">PostgreSQL / MySQL / SQLite</span>
               </div>
             </div>
 
@@ -181,8 +231,9 @@ export const AboutSystemApp: React.FC<AboutSystemAppProps> = ({ sound, onOpenApp
                 <Terminal className="w-3 h-3" />
                 <span>OTNIEL_OS v98.2</span>
               </div>
-              <div>&gt; Uptime: 100% Producción</div>
-              <div>&gt; 5 apps verificadas</div>
+              <div>&gt; Perfil: Ing. en Sistemas</div>
+              <div>&gt; {PROJECTS.length} proyectos verificados</div>
+              <div>&gt; {SKILLS.length} módulos de stack</div>
               <div className="flex items-center gap-1">
                 <Server className="w-3 h-3 text-[#facc15]" />
                 <span>Listo para nuevos retos</span>

@@ -1,19 +1,30 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { MeadowSettings } from '../../types/os';
-import { SKY_VERTEX_SHADER, SKY_FRAGMENT_SHADER } from '../../shaders/sky.glsl';
+import {
+  CLOUD_PASS_VERTEX_SHADER,
+  CLOUD_PASS_FRAGMENT_SHADER,
+  SKY_COMPOSITE_VERTEX_SHADER,
+  SKY_COMPOSITE_FRAGMENT_SHADER,
+} from '../../shaders/sky.glsl';
 import {
   GRASS_VERTEX_SHADER,
   GRASS_FRAGMENT_SHADER,
   TERRAIN_VERTEX_SHADER,
   TERRAIN_FRAGMENT_SHADER,
+  BG_GRASS_VERTEX_SHADER,
+  BG_GRASS_FRAGMENT_SHADER,
 } from '../../shaders/grass.glsl';
 import { FLOWER_VERTEX_SHADER, FLOWER_FRAGMENT_SHADER } from '../../shaders/flower.glsl';
 import { MeadowTrailSim, raycastHill, sampleGustLevel } from './meadowPhysics';
+import { createCloudNoise3DTexture } from './cloudNoise3D';
+import { CloudTrailSim } from './cloudTrailSim';
 import {
   buildGrassGeometry,
   buildFlowerGeometry,
   buildTerrainGeometry,
+  buildBgGrassGeometry,
+  buildBgTerrainGeometry,
 } from './meadowGeometry';
 
 export interface BlissMeadowCanvasProps {
@@ -81,17 +92,57 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
     const camUp = new THREE.Vector3();
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
 
-    // Interactive 128x128 spring-damped pointer trail simulation
+    // Interactive 128x128 spring-damped meadow pointer trail + 128x72 cloud ribbon-stroke trail
     const trailSim = new MeadowTrailSim();
+    const cloudTrailSim = new CloudTrailSim();
+    // Precomputed 64^3 seamless 3D billow/erosion/weather Data3DTexture (~25ms startup, 15x faster raymarch!)
+    const cloudNoiseTex = createCloudNoise3DTexture(64);
 
-    // 1. Sky + Clouds + Distant Mountain Ridge (fullscreen quad rendered behind everything)
-    const skyGeo = new THREE.PlaneGeometry(2, 2);
-    const skyUniforms = {
+    // 1A. Offscreen Volumetric Cloud RenderTarget at RENDER_SCALE (keeps 44-step spherical raymarch at 60 FPS!)
+    const cloudRenderScale = isMobile ? 0.48 : 0.58;
+    const rtW = Math.max(128, Math.floor(width * pixelRatio * cloudRenderScale));
+    const rtH = Math.max(72, Math.floor(height * pixelRatio * cloudRenderScale));
+    const cloudRT = new THREE.WebGLRenderTarget(rtW, rtH, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      depthBuffer: false,
+      stencilBuffer: false,
+    });
+
+    const cloudScene = new THREE.Scene();
+    const cloudCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const cloudQuadGeo = new THREE.PlaneGeometry(2, 2);
+    const cloudUniforms = {
       uTime: { value: 0 },
       uCloudTime: { value: 0 },
-      uMouseNDC: { value: new THREE.Vector2(0, 0) },
-      uCloudCursorNDC: { value: new THREE.Vector2(0, 0) },
-      uCloudDisperse: { value: 0 },
+      uGoldenMix: { value: settingsRef.current.timeOfDay === 'golden' ? 1.0 : 0.0 },
+      uCamForward: { value: new THREE.Vector3(0, 0, -1) },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamUp: { value: new THREE.Vector3(0, 1, 0) },
+      uTanHalfFov: { value: tanHalfFov },
+      uAspect: { value: width / height },
+      uCloudNoiseTex: { value: cloudNoiseTex },
+      uCloudTrailTex: { value: cloudTrailSim.texture },
+    };
+    const cloudMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: CLOUD_PASS_VERTEX_SHADER,
+      fragmentShader: CLOUD_PASS_FRAGMENT_SHADER,
+      uniforms: cloudUniforms,
+      depthWrite: false,
+      depthTest: false,
+    });
+    const cloudQuadMesh = new THREE.Mesh(cloudQuadGeo, cloudMat);
+    cloudQuadMesh.frustumCulled = false;
+    cloudScene.add(cloudQuadMesh);
+
+    // 1B. Full-Resolution Sky Composite + Crisp 3-Layer Faceted Alpine Mountains (behind meadow)
+    const skyGeo = new THREE.PlaneGeometry(2, 2);
+    const skyUniforms = {
+      uCloudSkyTex: { value: cloudRT.texture },
+      uCloudTime: { value: 0 },
       uGoldenMix: { value: settingsRef.current.timeOfDay === 'golden' ? 1.0 : 0.0 },
       uCamForward: { value: new THREE.Vector3(0, 0, -1) },
       uCamRight: { value: new THREE.Vector3(1, 0, 0) },
@@ -100,8 +151,8 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       uAspect: { value: width / height },
     };
     const skyMat = new THREE.ShaderMaterial({
-      vertexShader: SKY_VERTEX_SHADER,
-      fragmentShader: SKY_FRAGMENT_SHADER,
+      vertexShader: SKY_COMPOSITE_VERTEX_SHADER,
+      fragmentShader: SKY_COMPOSITE_FRAGMENT_SHADER,
       uniforms: skyUniforms,
       depthWrite: false,
       depthTest: false,
@@ -119,6 +170,7 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       uWindStrength: { value: settingsRef.current.windStrength },
       uGoldenMix: { value: skyUniforms.uGoldenMix.value },
       uCameraPos: { value: camera.position.clone() },
+      uBgMix: { value: 0.0 },
     };
     const terrainMat = new THREE.ShaderMaterial({
       vertexShader: TERRAIN_VERTEX_SHADER,
@@ -128,6 +180,42 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
     const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
     terrainMesh.frustumCulled = false;
     scene.add(terrainMesh);
+
+    // 2B. Smaller, Softer Background Rolling Hill + Low-Quality Distant Meadow (1-triangle blades)
+    const bgGrassCount = isMobile ? 2200 : 4500;
+    const bgTerrainGeo = buildBgTerrainGeometry();
+    const bgTerrainUniforms = {
+      uTime: { value: 0 },
+      uCloudTime: { value: 0 },
+      uWindStrength: { value: settingsRef.current.windStrength },
+      uGoldenMix: { value: skyUniforms.uGoldenMix.value },
+      uCameraPos: { value: camera.position.clone() },
+      uBgMix: { value: 1.0 },
+    };
+    const bgTerrainMat = new THREE.ShaderMaterial({
+      vertexShader: TERRAIN_VERTEX_SHADER,
+      fragmentShader: TERRAIN_FRAGMENT_SHADER,
+      uniforms: bgTerrainUniforms,
+    });
+    const bgTerrainMesh = new THREE.Mesh(bgTerrainGeo, bgTerrainMat);
+    bgTerrainMesh.frustumCulled = false;
+    scene.add(bgTerrainMesh);
+
+    const bgGrassGeo = buildBgGrassGeometry(bgGrassCount);
+    const bgGrassUniforms = {
+      uTime: { value: 0 },
+      uWindStrength: { value: settingsRef.current.windStrength },
+      uGoldenMix: { value: skyUniforms.uGoldenMix.value },
+    };
+    const bgGrassMat = new THREE.ShaderMaterial({
+      vertexShader: BG_GRASS_VERTEX_SHADER,
+      fragmentShader: BG_GRASS_FRAGMENT_SHADER,
+      uniforms: bgGrassUniforms,
+      side: THREE.DoubleSide,
+    });
+    const bgGrassMesh = new THREE.Mesh(bgGrassGeo, bgGrassMat);
+    bgGrassMesh.frustumCulled = false;
+    scene.add(bgGrassMesh);
 
     // 3. 50,600 GPU-Instanced Grass Blades (1 draw call)
     const grassGeo = buildGrassGeometry(grassCount);
@@ -172,12 +260,7 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
 
     // --- Pointer Interaction (attached to window so UI overlays never block it) ---
     const targetMouseNDC = new THREE.Vector2(0, 0);
-    const smoothMouseNDC = new THREE.Vector2(0, 0);
-    const cloudCursorNDC = new THREE.Vector2(0, 0);
     let mouseSpeed = 0;
-    let cloudDisperse = 0;
-    let pointerOverSky = false;
-    let lastSkyMoveTime = 0;
 
     const raycaster = new THREE.Raycaster();
     const hitPoint = new THREE.Vector3();
@@ -189,8 +272,10 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      const u = (e.clientX - rect.left) / rect.width;
+      const v = 1.0 - (e.clientY - rect.top) / rect.height;
+      const nx = u * 2 - 1;
+      const ny = v * 2 - 1;
 
       const now = performance.now();
       const dt = Math.max(0.008, (now - lastPointerTime) * 0.001);
@@ -206,7 +291,7 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
 
       if (settingsRef.current.motionPaused) return;
 
-      // Raycast onto 3D hillside heightfield and apply spring-damped brush
+      // Raycast onto 3D hillside heightfield
       raycaster.setFromCamera(targetMouseNDC, camera);
       const hitHill = raycastHill(raycaster.ray.origin, raycaster.ray.direction, hitPoint);
       if (hitHill) {
@@ -220,16 +305,16 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
         trailSim.applyBrush(hitPoint.x, hitPoint.z, sweepVX, sweepVZ, worldSpeed);
         prevHitPoint.copy(hitPoint);
         hasPrevHit = true;
-        pointerOverSky = false;
+        cloudTrailSim.resetStroke();
       } else {
         hasPrevHit = false;
-        pointerOverSky = true;
-        lastSkyMoveTime = now;
+        // Disperse cloud vapor strictly along the exact moved pointer stroke path
+        cloudTrailSim.addStrokePoint(u, v, rect.width / rect.height);
       }
     };
 
     const handlePointerClear = () => {
-      pointerOverSky = false;
+      cloudTrailSim.resetStroke();
     };
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
@@ -249,6 +334,12 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
+      const scale = w < 640 ? 0.48 : 0.58;
+      cloudRT.setSize(
+        Math.max(128, Math.floor(w * dpr * scale)),
+        Math.max(72, Math.floor(h * dpr * scale))
+      );
+      cloudUniforms.uAspect.value = w / h;
       skyUniforms.uAspect.value = w / h;
     };
 
@@ -276,27 +367,18 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       const targetGolden = cur.timeOfDay === 'golden' ? 1.0 : 0.0;
       goldenMix += (targetGolden - goldenMix) * Math.min(1, dt * 3.0);
 
-      // Smooth pointer state & clean cloud dispersal
-      smoothMouseNDC.lerp(targetMouseNDC, Math.min(1, dt * 6.0));
-      cloudCursorNDC.lerp(targetMouseNDC, Math.min(1, dt * 4.2));
+      // Pointer speed decay for ambient wind rustle
       mouseSpeed *= Math.exp(-dt * 5.0);
-
-      const skyActive = pointerOverSky && (now - lastSkyMoveTime <= 250) && !cur.motionPaused;
-      if (skyActive) {
-        cloudDisperse += (1.0 - cloudDisperse) * Math.min(1, dt * 3.2);
-      } else {
-        cloudDisperse += (0.0 - cloudDisperse) * Math.min(1, dt * 1.3);
-      }
 
       if (!cur.motionPaused) {
         meadowTime += dt;
         cloudTime += dt * cur.cloudSpeed;
         trailSim.step(dt);
+        cloudTrailSim.step(dt);
       }
 
-      // Subtle, grounded camera parallax
-      camera.position.x = baseCamPos.x + smoothMouseNDC.x * 0.09;
-      camera.position.y = baseCamPos.y + smoothMouseNDC.y * 0.045;
+      // Static camera framing (no mouse-driven camera movement)
+      camera.position.copy(baseCamPos);
       camera.lookAt(lookTarget);
       camera.updateMatrixWorld();
 
@@ -304,12 +386,16 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       camera.matrixWorld.extractBasis(camRight, camUp, camForward);
       camForward.negate(); // Three.js camera looks down -Z
 
-      // Update shared uniforms
-      skyUniforms.uTime.value = meadowTime;
+      // Update offscreen volumetric cloud pass uniforms
+      cloudUniforms.uTime.value = meadowTime;
+      cloudUniforms.uCloudTime.value = cloudTime;
+      cloudUniforms.uGoldenMix.value = goldenMix;
+      cloudUniforms.uCamForward.value.copy(camForward);
+      cloudUniforms.uCamRight.value.copy(camRight);
+      cloudUniforms.uCamUp.value.copy(camUp);
+
+      // Update full-res sky/mountain composite uniforms
       skyUniforms.uCloudTime.value = cloudTime;
-      skyUniforms.uMouseNDC.value.copy(smoothMouseNDC);
-      skyUniforms.uCloudCursorNDC.value.copy(cloudCursorNDC);
-      skyUniforms.uCloudDisperse.value = cloudDisperse;
       skyUniforms.uGoldenMix.value = goldenMix;
       skyUniforms.uCamForward.value.copy(camForward);
       skyUniforms.uCamRight.value.copy(camRight);
@@ -320,6 +406,16 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       terrainUniforms.uWindStrength.value = cur.windStrength;
       terrainUniforms.uGoldenMix.value = goldenMix;
       terrainUniforms.uCameraPos.value.copy(camera.position);
+
+      bgTerrainUniforms.uTime.value = meadowTime;
+      bgTerrainUniforms.uCloudTime.value = cloudTime;
+      bgTerrainUniforms.uWindStrength.value = cur.windStrength;
+      bgTerrainUniforms.uGoldenMix.value = goldenMix;
+      bgTerrainUniforms.uCameraPos.value.copy(camera.position);
+
+      bgGrassUniforms.uTime.value = meadowTime;
+      bgGrassUniforms.uWindStrength.value = cur.windStrength;
+      bgGrassUniforms.uGoldenMix.value = goldenMix;
 
       grassUniforms.uTime.value = meadowTime;
       grassUniforms.uCloudTime.value = cloudTime;
@@ -334,6 +430,12 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       flowerUniforms.uGoldenMix.value = goldenMix;
       flowerUniforms.uCameraPos.value.copy(camera.position);
 
+      // Pass 1: Render 44-step spherical-shell volumetric clouds into 0.58x RenderTarget
+      renderer.setRenderTarget(cloudRT);
+      renderer.render(cloudScene, cloudCamera);
+      renderer.setRenderTarget(null);
+
+      // Pass 2: Render full-res Alpine Mountains + 52,000-element Meadow
       renderer.render(scene, camera);
 
       // Emit wind & pointer speed sample (~15 Hz) for ambient audio / UI meters
@@ -354,10 +456,20 @@ export const BlissMeadowCanvas: React.FC<BlissMeadowCanvasProps> = ({
       window.removeEventListener('resize', handleResize);
       resizeObserver.disconnect();
 
+      cloudQuadGeo.dispose();
+      cloudMat.dispose();
+      cloudRT.dispose();
+      cloudNoiseTex.dispose();
+      cloudTrailSim.dispose();
+
       skyGeo.dispose();
       skyMat.dispose();
       terrainGeo.dispose();
       terrainMat.dispose();
+      bgTerrainGeo.dispose();
+      bgTerrainMat.dispose();
+      bgGrassGeo.dispose();
+      bgGrassMat.dispose();
       grassGeo.dispose();
       grassMat.dispose();
       flowerGeo.dispose();

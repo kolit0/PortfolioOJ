@@ -184,6 +184,7 @@ uniform float uCloudTime;
 uniform float uWindStrength;
 uniform float uGoldenMix;
 uniform vec3 uCameraPos;
+uniform float uBgMix;
 
 varying vec3 vWorldPos;
 varying vec3 vNormal;
@@ -215,9 +216,84 @@ void main() {
   col = mix(col * shadeTint * 1.15, col * 1.10, dapple);
 
   float dist = length(uCameraPos - vWorldPos);
-  float fog = smoothstep(22.0, 38.0, dist) * smoothstep(-13.0, -9.0, vWorldPos.z);
-  vec3 fogCol = mix(vec3(0.45, 0.72, 0.88), vec3(0.88, 0.68, 0.50), uGoldenMix);
-  col = mix(col, fogCol, fog * 0.12);
+  float fgFog = smoothstep(22.0, 38.0, dist) * smoothstep(-13.0, -9.0, vWorldPos.z);
+  vec3 fgFogCol = mix(vec3(0.45, 0.72, 0.88), vec3(0.88, 0.68, 0.50), uGoldenMix);
+  col = mix(col, fgFogCol, fgFog * 0.12 * (1.0 - uBgMix));
+
+  if (uBgMix > 0.01) {
+    float bgFog = smoothstep(26.0, 52.0, dist);
+    vec3 bgHazeCol = mix(vec3(0.72, 0.80, 0.86), vec3(0.83, 0.72, 0.52), uGoldenMix);
+    col = mix(col, bgHazeCol, (0.42 + bgFog * 0.34) * uBgMix);
+  }
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+// Ultra-lightweight 1-triangle distant grass shader (no trailTex, simplified breeze, atmospheric haze)
+export const BG_GRASS_VERTEX_SHADER = /* glsl */ `
+attribute vec3 aOffset;
+attribute vec2 aScale; // x = height, y = width
+attribute float aPhase;
+
+uniform float uTime;
+uniform float uWindStrength;
+
+varying float vHeightT;
+varying float vGust;
+varying float vPhase;
+varying float vDist;
+
+const vec2 BG_WIND_DIR = vec2(0.8819, 0.4714);
+
+void main() {
+  float h = position.y;
+  float windCoord = dot(aOffset.xz, BG_WIND_DIR);
+  float phase1 = fract(windCoord * 0.038 - uTime * 0.16);
+  float gust = exp(-pow((phase1 - 0.5) * 3.0, 2.0));
+  float sway = (0.08 + gust * 0.24 + 0.03 * sin(uTime * 2.1 + aPhase * 6.28318)) * uWindStrength;
+
+  float bend = clamp(sway * h * h, 0.0, 0.55);
+  vec3 offset = vec3(
+    BG_WIND_DIR.x * aScale.x * 0.55 * bend,
+    aScale.x * h * cos(bend * 0.55),
+    BG_WIND_DIR.y * aScale.x * 0.55 * bend
+  );
+
+  float taper = 1.0 - h * 0.88;
+  vec3 worldPos = aOffset + vec3(position.x * aScale.y * taper, 0.0, 0.0) + offset;
+
+  vHeightT = h;
+  vGust = gust;
+  vPhase = aPhase;
+  vDist = length(cameraPosition - worldPos);
+  gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+}
+`;
+
+export const BG_GRASS_FRAGMENT_SHADER = /* glsl */ `
+precision mediump float;
+
+uniform float uGoldenMix;
+
+varying float vHeightT;
+varying float vGust;
+varying float vPhase;
+varying float vDist;
+
+void main() {
+  vec3 cRoot = vec3(0.20, 0.34, 0.11);
+  vec3 cMid  = mix(vec3(0.33, 0.54, 0.15), vec3(0.38, 0.48, 0.13), uGoldenMix * 0.65);
+  vec3 cTip  = mix(vec3(0.62, 0.76, 0.28), vec3(0.75, 0.72, 0.24), uGoldenMix * 0.70);
+
+  vec3 col = mix(cRoot, cMid, smoothstep(0.0, 0.5, vHeightT));
+  col = mix(col, cTip * (0.94 + vPhase * 0.12), smoothstep(0.45, 1.0, vHeightT));
+  col += mix(vec3(0.10, 0.14, 0.04), vec3(0.14, 0.11, 0.03), uGoldenMix) * vGust * vHeightT;
+
+  // Soft atmospheric diffusion matching the distant hill horizon haze
+  float bgFog = smoothstep(26.0, 52.0, vDist);
+  vec3 bgHazeCol = mix(vec3(0.72, 0.80, 0.86), vec3(0.83, 0.72, 0.52), uGoldenMix);
+  col = mix(col, bgHazeCol, 0.44 + bgFog * 0.34);
 
   gl_FragColor = vec4(col, 1.0);
 }

@@ -27,6 +27,27 @@ export function getHillHeight(x: number, z: number): number {
 }
 
 /**
+ * Smaller, gentler rounded background rolling hill positioned behind the right-side saddle
+ * of the main Bliss hillside (zero sharp peaks, softly receding into the horizon).
+ */
+export function getBgHillHeight(x: number, z: number): number {
+  const dx1 = (x - 15.0) / 14.5;
+  const dz1 = (z + 33.0) / 9.2;
+  const dome1 = 2.65 * Math.exp(-(dx1 * dx1 * 0.90 + dz1 * dz1));
+
+  const dx2 = (x - 28.5) / 15.0;
+  const dz2 = (z + 35.0) / 9.5;
+  const dome2 = 1.55 * Math.exp(-(dx2 * dx2 + dz2 * dz2));
+
+  const dx3 = (x - 2.0) / 11.5;
+  const dz3 = (z + 34.5) / 8.5;
+  const dome3 = 1.25 * Math.exp(-(dx3 * dx3 + dz3 * dz3));
+
+  const undulation = 0.05 * Math.sin(x * 0.14 + z * 0.12);
+  return dome1 + dome2 + dome3 + undulation;
+}
+
+/**
  * Raycasts a 3D ray onto the hill heightfield using coarse marching + binary refinement.
  */
 export function raycastHill(

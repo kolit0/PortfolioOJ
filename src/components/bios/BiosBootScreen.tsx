@@ -105,22 +105,14 @@ export const BiosBootScreen: React.FC<BiosBootScreenProps> = ({ onBoot }) => {
 
   const bootedRef = useRef(false);
 
-  const triggerBoot = useCallback(
-    (withSound: boolean) => {
-      if (bootedRef.current) return;
-      bootedRef.current = true;
+  const triggerBoot = useCallback(() => {
+    if (bootedRef.current) return;
+    bootedRef.current = true;
 
-      if (withSound) {
-        soundEngine.setMuted(false);
-        soundEngine.play('biosBeep');
-      } else {
-        soundEngine.setMuted(true);
-      }
-
-      onBoot(withSound);
-    },
-    [onBoot]
-  );
+    soundEngine.setMuted(false);
+    soundEngine.play('biosBeep');
+    onBoot(true);
+  }, [onBoot]);
 
   const skipReveal = useCallback(() => {
     setRevealedLines(TOTAL_REVEAL_LINES);
@@ -213,29 +205,16 @@ export const BiosBootScreen: React.FC<BiosBootScreenProps> = ({ onBoot }) => {
     return () => window.clearInterval(interval);
   }, []);
 
-  // Keyboard shortcuts: Enter -> boot with sound, M -> boot muted, any other key -> skip reveal
+  // Automatic boot once POST telemetry reveal and RAM test complete (no user input required)
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        triggerBoot(true);
-        return;
-      }
+    if (revealedLines < TOTAL_REVEAL_LINES || !ramTestDone) return;
 
-      if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        triggerBoot(false);
-        return;
-      }
+    const timer = window.setTimeout(() => {
+      triggerBoot();
+    }, 420);
 
-      if (revealedLines < TOTAL_REVEAL_LINES || !ramTestDone) {
-        skipReveal();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [revealedLines, ramTestDone, skipReveal, triggerBoot]);
+    return () => window.clearTimeout(timer);
+  }, [revealedLines, ramTestDone, triggerBoot]);
 
   const showLine = (index: number) => revealedLines >= index;
   const labelClass = 'w-[144px] sm:w-[224px] shrink-0';
@@ -422,32 +401,18 @@ export const BiosBootScreen: React.FC<BiosBootScreenProps> = ({ onBoot }) => {
         </main>
       </div>
 
-      {/* Bottom Interactive Prompt */}
+      {/* Bottom Automatic Startup Status */}
       <footer className="relative z-20 max-w-6xl w-full mx-auto pt-4 pb-1 text-xs sm:text-sm md:text-[14px] leading-snug">
-        <div className="flex flex-col items-start gap-1">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerBoot(true);
-            }}
-            className="text-left text-[#cccccc] hover:text-[#ffffff] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffffff] cursor-pointer transition-colors"
-          >
-            Press{' '}
-            <span className="text-[#ffffff] font-bold">ENTER</span> to startup
-            OTNIEL-OS.
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              triggerBoot(false);
-            }}
-            className="text-left text-[#cccccc] hover:text-[#ffffff] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#ffffff] cursor-pointer transition-colors"
-          >
-            Press <span className="text-[#ffffff] font-bold">M</span> to do it
-            without sound.
-          </button>
+        <div className="text-[#cccccc]">
+          {revealedLines >= TOTAL_REVEAL_LINES && ramTestDone ? (
+            <>
+              Starting <span className="text-[#ffffff] font-bold">OTNIEL-OS</span>...
+            </>
+          ) : (
+            <>
+              Initializing <span className="text-[#ffffff] font-bold">OTNIEL-OS</span>...
+            </>
+          )}
         </div>
       </footer>
     </div>

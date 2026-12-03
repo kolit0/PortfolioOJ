@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getHillHeight } from './meadowPhysics';
+import { getHillHeight, getBgHillHeight } from './meadowPhysics';
 
 // Deterministic PRNG (Mulberry32) so meadow layout is crisp and reproducible
 function createRng(seed: number): () => number {
@@ -313,6 +313,90 @@ export function buildTerrainGeometry(): THREE.BufferGeometry {
     const z = pos.getZ(i) - 7.5; // cover z in [-25.5, 10.5]
     pos.setZ(i, z);
     pos.setY(i, getHillHeight(x, z) - 0.02);
+  }
+
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds low-quality 1-triangle GPU-instanced distant grass for the background rolling hill.
+ * Minimal vertex/triangle footprint (~90% cheaper than foreground grass) while preserving meadow motion.
+ */
+export function buildBgGrassGeometry(instanceCount: number): THREE.InstancedBufferGeometry {
+  // Single triangle per blade (3 vertices total, 1 triangle)
+  const positions = new Float32Array([
+    -0.5, 0.0, 0.0,
+     0.5, 0.0, 0.0,
+     0.0, 1.0, 0.0,
+  ]);
+  const normals = new Float32Array([
+    0.0, 0.35, 0.94,
+    0.0, 0.35, 0.94,
+    0.0, 0.55, 0.84,
+  ]);
+
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setIndex([0, 1, 2]);
+
+  const offsets = new Float32Array(instanceCount * 3);
+  const scales = new Float32Array(instanceCount * 2);
+  const phases = new Float32Array(instanceCount);
+
+  const rng = createRng(77315);
+  const minZ = -39.5;
+  const maxZ = -25.0;
+
+  for (let i = 0; i < instanceCount; i++) {
+    const t = rng();
+    const z = maxZ - Math.pow(t, 1.1) * (maxZ - minZ);
+    // Cover the visible right/center-right background hillside
+    const x = -8.0 + rng() * 44.0;
+    const y = getBgHillHeight(x, z) - 0.04;
+
+    offsets[i * 3] = x;
+    offsets[i * 3 + 1] = y;
+    offsets[i * 3 + 2] = z;
+
+    // Smooth crest height taper so far silhouette stays soft without stray spikes
+    const crestT = Math.max(0, Math.min(1, (z - (-39.5)) / 5.5));
+    const crestFactor = 0.22 + 0.78 * (crestT * crestT * (3 - 2 * crestT));
+
+    scales[i * 2] = (0.48 + rng() * 0.30) * crestFactor;
+    scales[i * 2 + 1] = 0.14 + rng() * 0.08;
+    phases[i] = rng();
+  }
+
+  geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3));
+  geo.setAttribute('aScale', new THREE.InstancedBufferAttribute(scales, 2));
+  geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+
+  geo.instanceCount = instanceCount;
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(14, 2.0, -33), 40);
+  return geo;
+}
+
+/**
+ * Builds coarse low-poly terrain mesh for the distant rolling hill.
+ */
+export function buildBgTerrainGeometry(): THREE.BufferGeometry {
+  const segX = 44;
+  const segZ = 24;
+  const width = 64;
+  const depth = 25;
+
+  const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + 14.0; // span x in [-18, +46]
+    const z = pos.getZ(i) - 34.5; // span z in [-47, -22]
+    pos.setX(i, x);
+    pos.setZ(i, z);
+    pos.setY(i, getBgHillHeight(x, z) - 0.03);
   }
 
   geo.computeVertexNormals();

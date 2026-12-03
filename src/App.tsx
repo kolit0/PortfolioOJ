@@ -12,6 +12,8 @@ import { BiosBootScreen } from './components/bios/BiosBootScreen';
 import { DesktopWorkspace } from './components/desktop/DesktopWorkspace';
 import type { AppId, MeadowSettings } from './types/os';
 
+const LIGHTING_CYCLE_MS = 5 * 60 * 1000;
+
 function getInitialMotionPaused(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) {
     return false;
@@ -25,16 +27,43 @@ export const App: React.FC = () => {
   const [meadowSettings, setMeadowSettings] = useState<MeadowSettings>(() => ({
     windStrength: 2.2,
     flowerGlow: 1.0,
-    cloudSpeed: 2.5,
+    cloudSpeed: 0.65,
     timeOfDay: 'bliss',
     motionPaused: getInitialMotionPaused(),
   }));
+
+  useEffect(() => {
+    if (!booted) return;
+    const unlockAudio = () => {
+      if (!sound.muted) {
+        sound.startAmbientWind();
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, [booted, sound]);
 
   useEffect(() => {
     return () => {
       sound.stopAmbientWind();
     };
   }, [sound]);
+
+  // Alterna automáticamente la iluminación (Windows Bliss <-> Atardecer) cada 5 minutos
+  useEffect(() => {
+    if (meadowSettings.motionPaused) return;
+    const timerId = window.setInterval(() => {
+      setMeadowSettings((prev) => ({
+        ...prev,
+        timeOfDay: prev.timeOfDay === 'bliss' ? 'golden' : 'bliss',
+      }));
+    }, LIGHTING_CYCLE_MS);
+    return () => window.clearInterval(timerId);
+  }, [meadowSettings.timeOfDay, meadowSettings.motionPaused]);
 
   const handleUpdateMeadowSettings = useCallback(
     (patch: Partial<MeadowSettings>) => {

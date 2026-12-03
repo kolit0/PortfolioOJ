@@ -341,10 +341,8 @@ class ProceduralSoundEngine implements SoundController {
 
   startAmbientWind = (): void => {
     this.windDesiredActive = true;
-    if (this.windNodes) return;
-
     const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain) return;
+    if (this.windNodes || !ctx || !this.masterGain) return;
 
     const now = ctx.currentTime;
     const source = ctx.createBufferSource();

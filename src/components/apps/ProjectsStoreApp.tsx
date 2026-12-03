@@ -19,19 +19,26 @@ export interface ProjectsStoreAppProps {
 
 type StoreTab = 'catalog' | 'matrix';
 
-const CATEGORIES: { label: ProjectCategory; count: number; shortLabel: string }[] = [
-  { label: 'Todos', count: PROJECTS.length, shortLabel: 'Todos [5]' },
-  {
-    label: 'Full-Stack & Plataformas',
-    count: PROJECTS.filter((p) => p.category === 'Full-Stack & Plataformas').length,
-    shortLabel: 'Full-Stack & Plataformas [2]'
-  },
-  {
-    label: 'Web Corporativa & UI',
-    count: PROJECTS.filter((p) => p.category === 'Web Corporativa & UI').length,
-    shortLabel: 'Web Corporativa & UI [3]'
-  }
+const CATEGORY_LABELS: ProjectCategory[] = [
+  'Todos',
+  'Full-Stack & Plataformas',
+  'Web Corporativa & UI',
+  'Desktop & Automatización',
 ];
+
+const CATEGORIES: { label: ProjectCategory; count: number; shortLabel: string }[] = CATEGORY_LABELS.map(
+  (label) => {
+    const count =
+      label === 'Todos'
+        ? PROJECTS.length
+        : PROJECTS.filter((p) => p.category === label).length;
+    return {
+      label,
+      count,
+      shortLabel: `${label} [${count}]`,
+    };
+  }
+);
 
 const CORNER_TRIANGLE_COLORS: Record<ProjectItem['statusColor'], string> = {
   green: '#16a34a',
@@ -128,7 +135,7 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
         </div>
 
         <div className="hidden sm:flex items-center gap-2 pb-1 text-[10px] text-[#333]">
-          <span>PRODUCCIÓN: {PROJECTS.length}/5 ACTIVOS</span>
+          <span>CATÁLOGO: {PROJECTS.length} PROYECTOS</span>
           {onOpenApp && (
             <button
               type="button"
@@ -146,17 +153,17 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
 
       {/* Main Content */}
       {activeTab === 'catalog' ? (
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[195px_1fr] lg:grid-cols-[195px_1fr_305px] gap-2 p-2 overflow-y-auto md:overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[200px_1fr] lg:grid-cols-[205px_1fr_310px] gap-2 p-2 overflow-y-auto md:overflow-hidden">
           {/* LEFT COLUMN: Categorías Tree-View */}
-          <div className="flex flex-col min-h-0">
+          <div className="flex flex-col min-h-0 min-w-0">
             <Win98GroupBox title="Categorías" className="flex-1 flex flex-col min-h-0">
-              <div className={`${WIN98_SUNKEN} flex-1 p-2 overflow-y-auto text-[11px]`}>
+              <div className={`${WIN98_SUNKEN} flex-1 p-1.5 overflow-y-auto overflow-x-hidden text-[11px]`}>
                 <div className="flex items-center gap-1.5 font-bold text-[#111] mb-1.5">
                   <FolderOpen className="w-3.5 h-3.5 text-[#c89b2b] shrink-0" />
-                  <span>Portafolio [5]</span>
+                  <span>Portafolio [{PROJECTS.length}]</span>
                 </div>
 
-                <div className="ml-2 pl-2.5 border-l border-dotted border-[#808080] space-y-1">
+                <div className="ml-1 pl-1.5 border-l border-dotted border-[#808080] space-y-1">
                   {CATEGORIES.map((cat) => {
                     const isActive = selectedCategory === cat.label;
                     return (
@@ -164,18 +171,22 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
                         key={cat.label}
                         type="button"
                         onClick={() => handleSelectCategory(cat.label)}
-                        className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left cursor-pointer transition-none ${
+                        title={cat.shortLabel}
+                        className={`w-full flex items-center justify-between gap-1 px-1 py-1 text-left cursor-pointer transition-none ${
                           isActive
                             ? 'bg-[#000080] text-[#ffffff] font-bold'
                             : 'text-[#111] hover:bg-[#e5e7eb]'
                         }`}
                       >
-                        <Monitor
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            isActive ? 'text-[#93c5fd]' : 'text-[#008080]'
-                          }`}
-                        />
-                        <span className="truncate leading-tight">{cat.shortLabel}</span>
+                        <span className="flex items-center gap-1 min-w-0">
+                          <Monitor
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isActive ? 'text-[#93c5fd]' : 'text-[#008080]'
+                            }`}
+                          />
+                          <span className="truncate leading-tight">{cat.label}</span>
+                        </span>
+                        <span className="shrink-0 text-[10px]">[{cat.count}]</span>
                       </button>
                     );
                   })}
@@ -189,7 +200,7 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 inline-block bg-[#eab308]" />
-                    <span>Sistema Interno / ID</span>
+                    <span>Interno / Desktop</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 inline-block bg-[#0284c7]" />
@@ -271,11 +282,11 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
           </div>
 
           {/* RIGHT COLUMN: Selected Inspector Panel */}
-          <div className="md:col-span-2 lg:col-span-1 flex flex-col gap-2 min-h-0 overflow-y-auto pr-0.5">
+          <div className="md:col-span-2 lg:col-span-1 flex flex-col gap-2 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden pr-1">
             {/* Selected Header Box */}
             <Win98GroupBox title="Selected">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <PixelMonitorIcon accent={selectedProject.statusColor} size={26} />
                   <div className="min-w-0">
                     <div className="text-[12px] font-bold text-[#000080] truncate">
@@ -286,8 +297,16 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
                     </div>
                   </div>
                 </div>
-                <span className="px-1.5 py-0.5 text-[9px] font-bold bg-[#16a34a] text-white border border-[#14532d] shrink-0">
-                  LIVE
+                <span
+                  className={`px-1.5 py-0.5 text-[9px] font-bold text-white border shrink-0 ${
+                    selectedProject.statusLabel === 'DESKTOP'
+                      ? 'bg-[#b45309] border-[#78350f]'
+                      : selectedProject.statusLabel === 'GITHUB'
+                        ? 'bg-[#000080] border-[#000040]'
+                        : 'bg-[#16a34a] border-[#14532d]'
+                  }`}
+                >
+                  {selectedProject.statusLabel ?? 'LIVE'}
                 </span>
               </div>
             </Win98GroupBox>
@@ -307,7 +326,11 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
                   <img
                     src={currentImage}
                     alt={`${selectedProject.name} - Captura ${slideIndex + 1}`}
-                    className="w-full h-full object-cover object-top"
+                    className={`w-full h-full ${
+                      selectedProject.isLive === false
+                        ? 'object-contain'
+                        : 'object-cover object-top'
+                    }`}
                   />
                   <span className="absolute bottom-1.5 right-1.5 bg-[#000080]/90 text-white text-[10px] px-1.5 py-0.5 flex items-center gap-1 border border-white/50">
                     <ZoomIn className="w-3 h-3" />
@@ -381,17 +404,36 @@ export const ProjectsStoreApp: React.FC<ProjectsStoreAppProps> = ({ sound, onOpe
               </div>
             </Win98GroupBox>
 
-            {/* Visit Live Button */}
-            <a
-              href={selectedProject.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => sound?.play('windowOpen')}
-              className={`w-full py-1.5 px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#000080] no-underline ${WIN98_RAISED} hover:bg-[#d8d6ce] active:border-t-[#404040] active:border-l-[#404040] active:border-r-[#ffffff] active:border-b-[#ffffff]`}
-            >
-              <span>Visitar Sitio en Vivo</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            {/* Visit Live / GitHub Repo Buttons */}
+            <div className="flex flex-col gap-1.5">
+              <a
+                href={selectedProject.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => sound?.play('windowOpen')}
+                className={`w-full py-1.5 px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#000080] no-underline ${WIN98_RAISED} hover:bg-[#d8d6ce] active:border-t-[#404040] active:border-l-[#404040] active:border-r-[#ffffff] active:border-b-[#ffffff]`}
+              >
+                <span>
+                  {selectedProject.isLive === false
+                    ? 'Ver Repositorio en GitHub'
+                    : 'Visitar Sitio en Vivo'}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+
+              {selectedProject.repoUrl && selectedProject.repoUrl !== selectedProject.url && (
+                <a
+                  href={selectedProject.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => sound?.play('windowOpen')}
+                  className={`w-full py-1 px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#111] no-underline ${WIN98_RAISED} hover:bg-[#d8d6ce] active:border-t-[#404040] active:border-l-[#404040] active:border-r-[#ffffff] active:border-b-[#ffffff]`}
+                >
+                  <span>Código Fuente (GitHub)</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       ) : (

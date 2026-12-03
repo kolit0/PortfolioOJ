@@ -18,7 +18,7 @@ export interface MeadowConfigAppProps {
 const DEFAULT_MEADOW_SETTINGS: MeadowSettings = {
   windStrength: 2.2,
   flowerGlow: 1.0,
-  cloudSpeed: 2.5,
+  cloudSpeed: 0.65,
   timeOfDay: 'bliss',
   motionPaused: false
 };
@@ -81,7 +81,7 @@ export const MeadowConfigApp: React.FC<MeadowConfigAppProps> = ({
         </Win98Button>
       </div>
 
-      {/* Preset Toggle: Windows Bliss vs Hora Dorada */}
+      {/* Preset Toggle: Windows Bliss vs Atardecer */}
       <Win98GroupBox title="Atmósfera e Iluminación">
         <div className="grid grid-cols-2 gap-2">
           <button
@@ -107,8 +107,14 @@ export const MeadowConfigApp: React.FC<MeadowConfigAppProps> = ({
             }`}
           >
             <Sunrise className="w-4 h-4 text-[#fb923c]" />
-            <span>Hora Dorada</span>
+            <span>Atardecer</span>
           </button>
+        </div>
+        <div className="mt-1.5 text-[10px] text-[#333] flex items-center justify-between">
+          <span>Alternancia automática cada 5 minutos</span>
+          <span className="font-mono font-bold text-[#000080]">
+            {settings.motionPaused ? 'PAUSADO' : 'ACTIVO'}
+          </span>
         </div>
       </Win98GroupBox>
 

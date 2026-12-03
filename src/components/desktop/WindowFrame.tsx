@@ -163,9 +163,11 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({
             aria-label={`Minimizar ${win.title}`}
             title="Minimizar"
           >
-            <span aria-hidden="true" style={{ transform: 'translateY(2px)' }}>
-              _
-            </span>
+            <span
+              aria-hidden="true"
+              className="block w-[6px] h-[2px] bg-current"
+              style={{ transform: 'translateY(2px)' }}
+            />
           </button>
           <button
             type="button"
